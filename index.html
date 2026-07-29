@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CHCDFV001: Professional Study Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-light': '#C6B4D9',
+                        'brand-medium': '#9C7F9D',
+                        'brand-dark': '#513873',
+                        'brand-darker': '#413659',
+                        'brand-bg': '#f6f5f8',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f6f5f8; color: #413659; }
+        .chart-container { position: relative; width: 100%; max-width: 320px; margin: auto; height: 320px; cursor: pointer; }
+        .active-tab { border-left: 4px solid #513873; background-color: #ffffff; box-shadow: 0 4px 15px rgba(81, 56, 115, 0.1); }
+        .custom-scroll::-webkit-scrollbar { width: 4px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #9C7F9D; border-radius: 10px; }
+    </style>
+</head>
+<body class="antialiased min-h-screen">
+
+    <div class="max-w-7xl mx-auto px-4 py-8">
+        <header class="mb-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-brand-light pb-8">
+            <div class="max-w-3xl">
+                <div class="flex items-center gap-3 mb-2">
+                    <span class="bg-brand-dark text-white px-3 py-1 rounded text-[10px] font-bold uppercase tracking-widest">Workplace Practice and Application</span>
+                    <span class="text-brand-medium text-xs font-bold italic uppercase tracking-tighter">Unit: CHCDFV001</span>
+                </div>
+                <h1 class="text-4xl font-bold text-brand-darker tracking-tight mb-3">Self-Study Modules</h1>
+                <p class="text-brand-darker opacity-80 leading-snug text-[15px]">
+                    Complete these activities to prepare for your formal assessments. Investigate your workplace to contextualise <strong>DFV policies</strong>, <strong>referral pathways</strong>, and <strong>communication techniques</strong>, providing documented evidence.
+                </p>
+            </div>
+            <div class="bg-white border-2 border-brand-light p-5 rounded-2xl shadow-sm text-center min-w-[180px]">
+                <i class="ph-duotone ph-stack text-5xl text-brand-medium mb-2 inline-block"></i>
+                <span class="block text-4xl font-extrabold text-brand-dark">6</span>
+                <span class="text-[10px] uppercase font-bold text-brand-medium tracking-widest">Core Modules</span>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <aside class="lg:col-span-4 space-y-6">
+                <div class="bg-white p-6 rounded-2xl border border-brand-light shadow-sm">
+                    <h3 class="text-[11px] font-bold uppercase text-brand-dark mb-4 tracking-widest text-center">Learning Activities</h3>
+                    <div class="chart-container">
+                        <canvas id="mainTimeChart"></canvas>
+                    </div>
+                    <p class="text-[10px] text-center text-brand-medium mt-4 font-semibold uppercase tracking-tight italic">Click a numbered segment to navigate</p>
+                </div>
+                <nav class="space-y-3" id="sidebarNav"></nav>
+            </aside>
+
+            <main class="lg:col-span-8 bg-white rounded-3xl border border-brand-light shadow-lg flex flex-col min-h-[650px] overflow-hidden">
+                <div id="activityHeader" class="p-8 bg-brand-bg/40 border-b border-brand-light">
+                    <div class="flex justify-between items-start mb-4">
+                        <div id="badgeContainer" class="flex gap-2"></div>
+                        <div id="actionButtons" class="flex gap-3 flex-wrap"></div>
+                    </div>
+                    <h2 id="activityTitle" class="text-3xl font-bold text-brand-dark"></h2>
+                    <p id="activitySubtitle" class="text-brand-medium text-base font-semibold italic mt-1"></p>
+                </div>
+
+                <div id="activityBody" class="p-8 flex-grow overflow-y-auto custom-scroll max-h-[520px]"></div>
+
+                <div class="p-6 bg-brand-darker text-white">
+                    <div class="flex items-center gap-5">
+                        <div class="w-16 h-16 bg-white/10 rounded-xl flex items-center justify-center text-brand-light border border-white/20 text-4xl flex-shrink-0">
+                            <i class="ph-duotone ph-folder-open text-5xl"></i>
+                        </div>
+                        <div>
+                            <h5 class="text-[11px] uppercase font-bold tracking-widest text-brand-light opacity-60">Required Portfolio Evidence</h5>
+                            <p id="evidenceItemName" class="text-base font-semibold"></p>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        const moduleData = [
+            {
+                id: 1,
+                title: "Activity 1: Policy Audit",
+                subtitle: "Legislative & Workplace Alignment",
+                objective: "Analyse <strong>workplace policies</strong> against <strong>Fair Work Act</strong> standards to ensure survivor safety and organisational compliance.",
+                instructions: [
+                    "Locate <strong>DFV Leave</strong> and <strong>Privacy Policies</strong>.",
+                    "Verify how <strong>10 days paid leave</strong> is recorded on pay slips.",
+                    "Assess <strong>roster flexibility</strong> for emergency safety planning.",
+                    "Verify <strong>disclosure limitations</strong> for internal management access."
+                ],
+                evidence: "Policy Alignment Audit Checklist.",
+                color: "#C6B4D9",
+                template: `
+                    <h3>Activity 1: Policy Alignment Audit</h3>
+                    <div class='field' style='min-height: 150px;'><strong>1. Leave Anonymity:</strong> If DFV leave is explicitly named on a pay slip, what specific safety risk does this pose to a survivor whose finances are monitored?</div>
+                    <div class='field' style='min-height: 150px;'><strong>2. Privacy Thresholds:</strong> Who is 'authorised' to know about a disclosure? How does policy prevent disclosure becoming workplace gossip?</div>
+                    <div class='field' style='min-height: 150px;'><strong>3. Critical Improvement:</strong> Propose one specific policy change to move from basic 'compliance' to 'trauma-informed' care:</div>
+                `
+            },
+            {
+                id: 2,
+                title: "Activity 2: Readiness Reflection",
+                subtitle: "Organisational Culture & Bias Analysis",
+                objective: "Critically reflect on <strong>cultural readiness</strong> and <strong>unconscious bias</strong> that may impact disclosure safety.",
+                instructions: [
+                    "Evaluate the <strong>visibility</strong> of support info for staff.",
+                    "Identify <strong>stigma-based barriers</strong> to safe disclosure.",
+                    "Reflect on <strong>power dynamics</strong> in workplace reporting.",
+                    "Propose <strong>training improvements</strong> for manager capability."
+                ],
+                evidence: "Critical Readiness Reflection Summary.",
+                color: "#9C7F9D",
+                template: `
+                    <h3>Activity 2: Organisational Readiness & Bias Reflection</h3>
+                    <div class='field' style='min-height: 160px;'><strong>1. The Silence Barrier:</strong> What cultural factors in your workplace might lead an employee to choose silence over disclosure?</div>
+                    <div class='field' style='min-height: 160px;'><strong>2. Unconscious Bias:</strong> How might stereotypes about 'the typical victim' influence a manager's response to a diverse employee?</div>
+                    <div class='field' style='min-height: 160px;'><strong>3. Ethical Capability:</strong> Based on the 'Ethic of Excellence', how can we improve the helpfulness of our immediate response?</div>
+                `
+            },
+            {
+                id: 3,
+                title: "Activity 3: Referral Pathways",
+                subtitle: "Localised Support & Cultural Safety",
+                objective: "Research and verify a <strong>specialist referral matrix</strong> tailored to diverse needs and <strong>safe transition protocols</strong>.",
+                instructions: [
+                    "Research <strong>First Nations</strong> and <strong>LGBTIQ+ inclusive</strong> services.",
+                    "Identify local <strong>crisis housing</strong> gateways.",
+                    "Document <strong>eligibility criteria</strong> and intake methods.",
+                    "Draft a <strong>warm transfer protocol</strong> for safe hand-overs."
+                ],
+                evidence: "Community Referral Matrix & Warm Transfer Protocol.",
+                color: "#513873",
+                template: `
+                    <h3>Activity 3: Community Referral & Cultural Safety Matrix</h3>
+                    <table border="1" style="width:100%; border-collapse: collapse; font-size: 13px; margin-bottom: 20px;">
+                        <tr style="background:#f0f0f0; text-align: left;"><th style="padding: 10px;">Service Type</th><th style="padding: 10px;">Organisation</th><th style="padding: 10px;">Cultural Safety Note</th><th style="padding: 10px;">Warm Transfer Method</th></tr>
+                        <tr style="height: 80px;"><td>First Nations</td><td></td><td></td><td></td></tr>
+                        <tr style="height: 80px;"><td>LGBTIQ+ Support</td><td></td><td></td><td></td></tr>
+                        <tr style="height: 80px;"><td>Crisis Housing</td><td></td><td></td><td></td></tr>
+                    </table>
+                    <div class='field' style='min-height: 150px;'><strong>Reflection:</strong> Why is a 'Warm Transfer' more effective than simply handing a survivor a phone number?</div>
+                `
+            },
+            {
+                id: 4,
+                title: "Activity 4: Environmental Audit",
+                subtitle: "WHS Physical & Digital Hazard Inspection",
+                objective: "Perform a <strong>simulated site inspection</strong> to identify <strong>physical and digital vulnerabilities</strong> exploited by perpetrators.",
+                instructions: [
+                    "Evaluate <strong>counter security</strong> and duress alarm access.",
+                    "Inspect <strong>parking lighting</strong> and commute routes.",
+                    "Audit <strong>staff directories</strong> for data protection leaks.",
+                    "Define <strong>safe rooms</strong> for confidential disclosures."
+                ],
+                evidence: "Environmental Risk Checklist & Mitigation Plan.",
+                color: "#413659",
+                template: `
+                    <h3>Activity 4: WHS Environmental Hazard Inspection</h3>
+                    <div class='field' style='min-height: 150px;'><strong>1. Physical Barrier Audit:</strong> If a perpetrator arrived unannounced, what is the physical barrier preventing access? Is the duress alarm reachable?</div>
+                    <div class='field' style='min-height: 150px;'><strong>2. The Digital Footprint:</strong> Does the website reveal direct office locations? How could this be used for stalking?</div>
+                    <div class='field' style='min-height: 150px;'><strong>Action Plan:</strong> Propose one physical and one digital change to increase staff safety.</div>
+                `
+            },
+            {
+                id: 5,
+                title: "Activity 5: Simulation Logs",
+                subtitle: "Role-Play Practice & Observer Critique",
+                objective: "Practise <strong>active listening</strong> and <strong>rapport building</strong> using scenarios, verified via a formal <strong>Observation Checklist</strong>.",
+                instructions: [
+                    "Complete <strong>Scenario 1 (Intake)</strong>: Focus on needs.",
+                    "Complete <strong>Scenario 2 (Safety)</strong>: Focus on workplace tools.",
+                    "Complete <strong>Scenario 3 (Complex)</strong>: Focus on diverse needs.",
+                    "Provide <strong>specific performance feedback</strong> to your peers."
+                ],
+                evidence: "Role-Play Observation Checklist & Feedback Log.",
+                color: "#836fa9",
+                template: `
+                    <h3>Activity 5: Role-Play Observation Checklist</h3>
+                    <table border="1" style="width:100%; border-collapse: collapse; font-size: 13px; margin-bottom: 20px;">
+                        <tr style="background:#f0f0f0; text-align: left;"><th style="width:70%; padding: 10px;">Performance Criteria / Observed Skill</th><th style="padding: 10px; text-align:center;">Met</th><th style="padding: 10px; text-align:center;">Not Met</th></tr>
+                        <tr style="height: 45px;"><td style="padding-left: 10px;">Maintained non-judgmental tone and supportive body language</td><td style="text-align:center; font-size: 18px;">☐</td><td style="text-align:center; font-size: 18px;">☐</td></tr>
+                        <tr style="height: 45px;"><td style="padding-left: 10px;">Used open-ended questioning to identify immediate safety needs</td><td style="text-align:center; font-size: 18px;">☐</td><td style="text-align:center; font-size: 18px;">☐</td></tr>
+                        <tr style="height: 45px;"><td style="padding-left: 10px;">Validated client experience and respected autonomy in decision making</td><td style="text-align:center; font-size: 18px;">☐</td><td style="text-align:center; font-size: 18px;">☐</td></tr>
+                        <tr style="height: 45px;"><td style="padding-left: 10px;">Clearly explained workplace support options (Leave, EAP, Safety Plans)</td><td style="text-align:center; font-size: 18px;">☐</td><td style="text-align:center; font-size: 18px;">☐</td></tr>
+                        <tr style="height: 45px;"><td style="padding-left: 10px;">Identified appropriate referral pathways for diverse cultural needs</td><td style="text-align:center; font-size: 18px;">☐</td><td style="text-align:center; font-size: 18px;">☐</td></tr>
+                    </table>
+
+                    <div class='field' style='min-height: 140px;'><strong>1. Observed Strengths:</strong> Detail specific communication techniques or actions that were performed effectively:</div>
+                    <div class='field' style='min-height: 140px;'><strong>2. Specific Performance Evidence:</strong> Provide a detailed example of how the candidate met a specific requirement above:</div>
+                    <div class='field' style='min-height: 140px;'><strong>3. Recommendations for Further Development:</strong> Offer actionable suggestions to help the candidate excel in future practice:</div>
+                    <div class='sign'>Observer Name: _______________________ Date: ________ Signature: ____________________</div>
+                `
+            },
+            {
+                id: 6,
+                title: "Activity 6: Wellbeing Design",
+                subtitle: "Self-Care & Transition Rituals",
+                objective: "Develop <strong>personal monitoring routines</strong> to mitigate <strong>vicarious trauma</strong> and establish work-home boundaries.",
+                instructions: [
+                    "Map <strong>early indicators</strong> of stress on the Continuum.",
+                    "Design a <strong>disengagement ritual</strong> for the commute home.",
+                    "Establish <strong>professional boundaries</strong> for peer debriefing.",
+                    "Commit to a <strong>4-week wellbeing tracking</strong> routine."
+                ],
+                evidence: "Self-Care Transition Plan & 4-Week Wellbeing Log.",
+                color: "#6b548b",
+                template: `
+                    <h3>Activity 6: Professional Wellbeing & Transition Plan</h3>
+                    <div class='field' style='min-height: 160px;'><strong>1. Early Warning Signs:</strong> What is the first physical/mental change you notice when moving from 'Healthy' to 'Reacting'?</div>
+                    <div class='field' style='min-height: 160px;'><strong>2. Disengagement Ritual:</strong> What physical action signals the end of your 'professional' identity for the day?</div>
+                    <div class='field' style='min-height: 160px;'><strong>3. Confidential Debriefing:</strong> How will you discuss the emotional weight of a case without breaching client confidentiality?</div>
+                `,
+                referenceLabel: "DOWNLOAD STRESS GUIDE",
+                referenceTemplate: `
+                    <h3>HLTWHS001_Module 1_Stress identification and managements</h3>
+                    <p style="font-size: 13px; margin-bottom: 20px;">Use this reference table to monitor your physical and emotional baseline. Early identification of stress prevents vicarious trauma and burnout.</p>
+                    <table border="1" style="width:100%; border-collapse: collapse; font-size: 13px; margin-bottom: 20px; font-family: sans-serif;">
+                        <tr style="background:#9C7F9D; color: white;">
+                            <th style="padding: 12px; text-align: left; width: 15%;">Stress Level</th>
+                            <th style="padding: 12px; text-align: left; width: 28%;">Possible Signs & Symptoms (Physical)</th>
+                            <th style="padding: 12px; text-align: left; width: 28%;">Possible Signs & Symptoms (Mental/Emotional)</th>
+                            <th style="padding: 12px; text-align: left; width: 29%;">Guidance</th>
+                        </tr>
+                        <tr>
+                            <td style="font-weight: bold; background:#e6e0eb; padding: 12px;">Low</td>
+                            <td style="padding: 12px;">Relaxed muscles, normal breathing, regular heartbeat, steady hands</td>
+                            <td style="padding: 12px;">Feeling calm, focused, patient, and engaged in tasks</td>
+                            <td style="padding: 12px;">This is a good stress level. You can effectively perform your tasks, assist your supervisor, and care for clients.</td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight: bold; background:#c5b8cf; padding: 12px;">Medium</td>
+                            <td style="padding: 12px;">Increased muscle tension (especially in neck/shoulders), slight headache, occasional fatigue, eye strain, slight increase in heart rate</td>
+                            <td style="padding: 12px;">Feeling slightly anxious, difficulty concentrating on complex tasks, some irritability, feeling rushed, and forgetfulness.</td>
+                            <td style="padding: 12px;">This is a moderate stress level. Take a moment to relax with deep breaths or short stretches. Consider if there are ways to improve task efficiency (e.g., better organisation of resources, clarifying instructions). Ensure you take short breaks.</td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight: bold; background:#a38fb1; color: white; padding: 12px;">High</td>
+                            <td style="padding: 12px;">Tight muscles, rapid breathing, faster heartbeat, trembling hands, sweating, significant fatigue, and back pain</td>
+                            <td style="padding: 12px;">Feeling overwhelmed, difficulty making decisions, increased frustration, impatience with clients, heightened anxiety, and feeling the pressure of time constraints.</td>
+                            <td style="padding: 12px;">This is a significant stress level. It's essential to take a break. Try relaxation techniques like deep breathing or guided meditation. If possible, delegate tasks (if appropriate), ask for help from colleagues or communicate with your supervisor about the schedule.</td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight: bold; background:#836fa9; color: white; padding: 12px;">Very High</td>
+                            <td style="padding: 12px;">Chest pain, dizziness, difficulty sleeping, gastrointestinal issues, exhaustion</td>
+                            <td style="padding: 12px;">Feeling anxious, panicked, hopeless, on the verge of tears, extreme irritability, difficulty coping, and a sense of dread</td>
+                            <td style="padding: 12px;">This is a very high-stress level. Stop working and inform your supervisor or manager immediately. You may need a longer break to avoid burnout or other negative consequences. Seek support from a healthcare professional.</td>
+                        </tr>
+                    </table>
+                `
+            }
+        ];
+
+        let activeId = 1;
+        let mainChart = null;
+
+        function renderNav() {
+            const icons = ['ph-file-magnifying-glass', 'ph-brain', 'ph-users-three', 'ph-shield-check', 'ph-chats', 'ph-heart-straight'];
+            const nav = document.getElementById('sidebarNav');
+            nav.innerHTML = moduleData.map((m, index) => `
+                <button onclick="switchModule(${m.id})" 
+                        id="nav-${m.id}"
+                        class="w-full text-left p-4 rounded-2xl border border-transparent transition-all group flex items-center justify-between hover:bg-white hover:shadow-sm">
+                    <div class="flex items-center gap-4">
+                        <i class="ph-duotone ${icons[index]} text-4xl text-brand-light group-hover:text-brand-dark transition-colors"></i>
+                        <span class="font-bold text-brand-darker text-[15px]">${m.id}: ${m.title.split(':')[1].trim()}</span>
+                    </div>
+                    <i class="ph-bold ph-caret-right text-2xl text-brand-light group-hover:text-brand-dark transition-colors"></i>
+                </button>
+            `).join('');
+        }
+
+        function switchModule(id) {
+            activeId = id;
+            const item = moduleData.find(m => m.id === id);
+            
+            document.querySelectorAll('button[id^="nav-"]').forEach(b => b.classList.remove('active-tab'));
+            document.getElementById(`nav-${id}`).classList.add('active-tab');
+
+            document.getElementById('badgeContainer').innerHTML = `
+                <span class="bg-brand-dark text-white text-[11px] px-3 py-1.5 rounded-lg font-bold uppercase tracking-widest flex items-center gap-1.5">
+                    <i class="ph-bold ph-check-circle text-base"></i> Module ${item.id}
+                </span>
+            `;
+            
+            // Buttons to trigger PDF generation
+            let actionButtonsHtml = `
+                <button onclick="downloadEvidenceTemplate(this)" class="bg-brand-dark text-white px-6 py-2.5 rounded-xl text-[12px] font-bold flex items-center gap-2 hover:bg-brand-darker transition-all shadow active:scale-95">
+                    <i class="ph-bold ph-download-simple text-2xl"></i> DOWNLOAD EVIDENCE FORM
+                </button>
+            `;
+            
+            if (item.referenceTemplate) {
+                actionButtonsHtml += `
+                <button onclick="downloadReferenceTemplate(this)" class="bg-brand-medium text-white px-6 py-2.5 rounded-xl text-[12px] font-bold flex items-center gap-2 hover:bg-brand-dark transition-all shadow active:scale-95">
+                    <i class="ph-bold ph-download-simple text-2xl"></i> ${item.referenceLabel}
+                </button>
+                `;
+            }
+            document.getElementById('actionButtons').innerHTML = actionButtonsHtml;
+
+            document.getElementById('activityTitle').innerText = item.title;
+            document.getElementById('activitySubtitle').innerText = item.subtitle;
+            document.getElementById('evidenceItemName').innerText = item.evidence;
+
+            document.getElementById('activityBody').innerHTML = `
+                <div class="space-y-8">
+                    <section>
+                        <h4 class="text-sm font-bold uppercase text-brand-medium mb-3 tracking-[0.2em] flex items-center gap-2">
+                            <i class="ph-fill ph-target text-brand-dark text-2xl"></i> Performance Objective
+                        </h4>
+                        <p class="text-brand-darker leading-relaxed text-[16px]">${item.objective}</p>
+                    </section>
+                    <section>
+                        <h4 class="text-sm font-bold uppercase text-brand-medium mb-4 tracking-[0.2em] flex items-center gap-2">
+                            <i class="ph-fill ph-list-checks text-brand-dark text-2xl"></i> Action Steps
+                        </h4>
+                        <ul class="space-y-4">
+                            ${item.instructions.map(step => `
+                                <li class="flex gap-4 items-start group">
+                                    <span class="mt-0.5 w-8 h-8 rounded-md bg-brand-bg border border-brand-light flex-shrink-0 flex items-center justify-center text-brand-medium group-hover:bg-brand-light group-hover:text-brand-dark transition-all">
+                                        <i class="ph-bold ph-check text-lg"></i>
+                                    </span>
+                                    <p class="text-[16px] text-brand-darker font-medium leading-tight">${step}</p>
+                                </li>
+                            `).join('')}
+                        </ul>
+                    </section>
+                </div>
+            `;
+        }
+
+        let chartAttempts = 0;
+        function renderChart() {
+            if (typeof Chart === 'undefined') {
+                chartAttempts++;
+                if (chartAttempts < 50) { // Try for up to 5 seconds
+                    setTimeout(renderChart, 100);
+                }
+                return;
+            }
+
+            const ctx = document.getElementById('mainTimeChart').getContext('2d');
+            
+            if (mainChart) mainChart.destroy();
+
+            mainChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: moduleData.map(m => m.id + ": " + m.title.split(':')[1].trim()),
+                    datasets: [{
+                        data: moduleData.map(() => 1), // Equal visual slices for navigation
+                        backgroundColor: moduleData.map(m => m.color),
+                        borderWidth: 2,
+                        borderColor: '#ffffff',
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    maintainAspectRatio: false,
+                    responsive: true,
+                    cutout: '65%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#413659',
+                            padding: 12,
+                            cornerRadius: 10,
+                            titleFont: { weight: 'bold', size: 14 },
+                            bodyFont: { size: 12 },
+                            callbacks: { label: () => ` Click to view module` }
+                        }
+                    },
+                    onClick: (evt, elements) => {
+                        if (elements.length > 0) {
+                            const index = elements[0].index;
+                            switchModule(moduleData[index].id);
+                        }
+                    }
+                }
+            });
+        }
+
+        function generatePDF(filename, htmlContent, btnElement) {
+            // Show loading state on button
+            const originalContent = btnElement.innerHTML;
+            btnElement.innerHTML = '<i class="ph-bold ph-spinner animate-spin text-2xl"></i> GENERATING PDF...';
+            btnElement.disabled = true;
+            btnElement.classList.add('opacity-80', 'cursor-not-allowed');
+
+            const opt = {
+                margin:       15,
+                filename:     filename,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2 },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            // Create a temporary container for html2pdf to parse safely
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = htmlContent;
+
+            html2pdf().set(opt).from(tempDiv).save().then(() => {
+                // Restore button state
+                btnElement.innerHTML = originalContent;
+                btnElement.disabled = false;
+                btnElement.classList.remove('opacity-80', 'cursor-not-allowed');
+            }).catch(err => {
+                console.error("PDF Generation Error:", err);
+                btnElement.innerHTML = '<i class="ph-bold ph-warning text-2xl"></i> ERROR';
+                setTimeout(() => {
+                    btnElement.innerHTML = originalContent;
+                    btnElement.disabled = false;
+                    btnElement.classList.remove('opacity-80', 'cursor-not-allowed');
+                }, 2000);
+            });
+        }
+
+        function downloadEvidenceTemplate(btn) {
+            const item = moduleData.find(m => m.id === activeId);
+            const htmlContent = `
+                <div style="font-family: 'Inter', sans-serif; color: #413659; line-height: 1.6; max-width: 800px; margin: auto;">
+                    <style>
+                        .pdf-header { border-bottom: 2px solid #513873; padding-bottom: 10px; margin-bottom: 20px; }
+                        .pdf-h1 { font-size: 22px; color: #513873; margin: 0; text-transform: uppercase; letter-spacing: 1px; }
+                        h3 { color: #513873; border-left: 5px solid #C6B4D9; padding-left: 10px; margin-top: 20px; font-size: 18px; }
+                        .field { border: 1px solid #C6B4D9; padding: 15px; margin-bottom: 15px; background: #fdfdfd; font-size: 13px; }
+                        .field strong { display: block; margin-bottom: 5px; color: #513873; font-size: 14px; }
+                        table { border-collapse: collapse; width: 100%; margin-bottom: 20px; }
+                        th, td { border: 1px solid #C6B4D9; padding: 10px; text-align: left; font-size: 13px; }
+                        .sign { margin-top: 30px; border-top: 1px solid #513873; padding-top: 15px; font-size: 13px; }
+                    </style>
+                    <div class="pdf-header">
+                        <h1 class="pdf-h1">Evidence Record: ${item.title}</h1>
+                        <p><strong>Required Item:</strong> ${item.evidence}</p>
+                    </div>
+                    ${item.template}
+                    <div class="sign">
+                        <strong>Candidate Verification:</strong> I confirm this evidence represents my individual analysis and simulated practice.<br><br>
+                        Candidate Name: ___________________________ Signature: _______________________ Date: _________
+                    </div>
+                </div>
+            `;
+            generatePDF(`CHCDFV001_Activity_${item.id}_Evidence.pdf`, htmlContent, btn);
+        }
+
+        function downloadReferenceTemplate(btn) {
+            const item = moduleData.find(m => m.id === activeId);
+            const htmlContent = `
+                <div style="font-family: 'Inter', sans-serif; color: #413659; line-height: 1.6; max-width: 900px; margin: auto;">
+                    <style>
+                        .pdf-header { border-bottom: 2px solid #513873; padding-bottom: 10px; margin-bottom: 20px; }
+                        .pdf-h1 { font-size: 22px; color: #513873; margin: 0; text-transform: uppercase; letter-spacing: 1px; }
+                        h3 { color: #513873; border-left: 5px solid #C6B4D9; padding-left: 10px; margin-top: 20px; font-size: 18px; }
+                        table { border-collapse: collapse; width: 100%; margin-bottom: 20px; }
+                        th, td { border: 1px solid #C6B4D9; padding: 10px; text-align: left; font-size: 13px; }
+                    </style>
+                    <div class="pdf-header">
+                        <h1 class="pdf-h1">Resource: ${item.title}</h1>
+                    </div>
+                    ${item.referenceTemplate}
+                </div>
+            `;
+            generatePDF(`CHCDFV001_Stress_Management_Guide.pdf`, htmlContent, btn);
+        }
+
+        function initApp() {
+            renderNav();
+            renderChart();
+            switchModule(1);
+        }
+        
+        // Call immediately instead of waiting for window.onload to prevent freezing on slow CDNs
+        initApp();
+
+    </script>
+</body>
+</html>
